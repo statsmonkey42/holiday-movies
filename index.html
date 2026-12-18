@@ -77,6 +77,8 @@ legend{font-weight:800;font-size:14px;margin-bottom:6px;padding:0}
 .rate{display:grid;grid-template-columns:9.5em minmax(0,1fr) auto;gap:10px;align-items:center}
 @media(max-width:480px){.rate{grid-template-columns:minmax(0,1fr) auto}.rate input{grid-column:1/-1;order:3}}
 .rate .nm{font-weight:800}
+.rate .cap{grid-column:1/-1;order:4;font-size:14px;color:var(--mute);margin:-8px 0 4px;font-style:italic}
+.rate .cap b{color:var(--ink);font-style:normal}
 .rate .nm i{font-style:normal;font-size:12px;color:var(--mute);font-weight:800}
 .rate.dbl .nm i{color:var(--red)}
 input[type=range]{width:100%;accent-color:var(--red);height:44px}
@@ -136,10 +138,10 @@ input[type=range]{width:100%;accent-color:var(--red);height:44px}
         <fieldset>
           <legend>Ratings (0 to 3 Ho's, halves allowed)</legend>
           <div style="display:grid;gap:6px">
-            <div class="rate"><span class="nm">Story <i>×1</i></span><input type="range" id="r-story" min="0" max="3" step="0.5" value="1.5" aria-label="Story rating"><span class="hos" id="o-story"></span></div>
-            <div class="rate dbl"><span class="nm">Quotability <i>×2</i></span><input type="range" id="r-quote" min="0" max="3" step="0.5" value="1.5" aria-label="Quotability rating"><span class="hos" id="o-quote"></span></div>
-            <div class="rate"><span class="nm">Christmas Spirit <i>×1</i></span><input type="range" id="r-spirit" min="0" max="3" step="0.5" value="1.5" aria-label="Christmas Spirit rating"><span class="hos" id="o-spirit"></span></div>
-            <div class="rate dbl"><span class="nm">Rewatchability <i>×2</i></span><input type="range" id="r-rewatch" min="0" max="3" step="0.5" value="1.5" aria-label="Rewatchability rating"><span class="hos" id="o-rewatch"></span></div>
+            <div class="rate"><span class="nm">Story <i>×1</i></span><input type="range" id="r-story" min="0" max="3" step="0.5" value="1.5" aria-label="Story rating"><span class="hos" id="o-story"></span><span class="cap" id="c-story" aria-live="polite"></span></div>
+            <div class="rate dbl"><span class="nm">Quotability <i>×2</i></span><input type="range" id="r-quote" min="0" max="3" step="0.5" value="1.5" aria-label="Quotability rating"><span class="hos" id="o-quote"></span><span class="cap" id="c-quote" aria-live="polite"></span></div>
+            <div class="rate"><span class="nm">Christmas Spirit <i>×1</i></span><input type="range" id="r-spirit" min="0" max="3" step="0.5" value="1.5" aria-label="Christmas Spirit rating"><span class="hos" id="o-spirit"></span><span class="cap" id="c-spirit" aria-live="polite"></span></div>
+            <div class="rate dbl"><span class="nm">Rewatchability <i>×2</i></span><input type="range" id="r-rewatch" min="0" max="3" step="0.5" value="1.5" aria-label="Rewatchability rating"><span class="hos" id="o-rewatch"></span><span class="cap" id="c-rewatch" aria-live="polite"></span></div>
             <p class="note" style="margin:4px 0 0">The Overall Score uses everyone's averages, with Quotability and Rewatchability counting double.</p>
           </div>
         </fieldset>
@@ -259,13 +261,9 @@ footer{background:var(--pine);color:#cfe3d9;font-size:13px;padding:18px 0}
 <div class="toast" id="toast" role="status"></div>
 <footer><div class="wrap">Rated on the Ho-Ho-Ho scale: 0 to 3 Ho's, half Ho's allowed. Each category is averaged across everyone who rated; Overall Score = (Story + 2×Quotability + Christmas Spirit + 2×Rewatchability) ÷ 6, using those averages.</div></footer>
 
-<script>
-/* ==================== SETUP ====================
-   Paste your Google Apps Script web app URL between the quotes below.
-   It looks like: https://script.google.com/macros/s/XXXXXXXX/exec
-   ================================================ */
-const API_URL="https://script.google.com/macros/s/AKfycbzB0DUY10_b6JNbnYoqpD1rZeqPsNfkrO7ZqJ4DicK4Ip-5rwK3OTWk3Kz-_zwXZCMN/exec";
-</script>
+<!-- Your Google Sheet address lives in config.js (next to this file), so this page can be replaced freely. -->
+<script src="config.js"></script>
+<script>const API_URL=String(window.HOHOHO_API_URL||"");</script>
 <script>
 {
 const CATS=[["story","Story"],["quote","Quotability"],["spirit","Christmas Spirit"],["rewatch","Rewatchability"]];
@@ -335,6 +333,20 @@ function keyHtml(m){
   return rs.map(p=>`<span><i class="dot" style="background:${COLOR[p]}"></i>${p} ${f1(weighted(m.ratings[p]))}</span>`).join("")+`<span class="avgk"><i></i>Average</span>`;
 }
 
+/* ---------- what each score means ---------- */
+const SCALE={
+  story:["I can't remember what happened","It was good... It kept my interest","I couldn't stop watching!"],
+  quote:["I couldn't repeat a single line","Some good one-liners!","This movie is part of my holiday lexicon!"],
+  spirit:["Bah Humbug","It's Beginning to Look a Lot Like Christmas","OMG Santa! I Know Him!!"],
+  rewatch:["I'm lucky I finished it","Would watch again","MUST watch every year!"]
+};
+function caption(k,v){
+  const t=SCALE[k],q=s=>`<b>“${esc(s)}”</b>`;
+  if(v<1)return`Even lower than ${q(t[0])}`;
+  if(v%1===0)return q(t[v-1]);
+  return`Between ${q(t[Math.floor(v)-1])} and ${q(t[Math.ceil(v)-1])}`;
+}
+
 /* ---------- form ---------- */
 const form=$("form");
 const rater=()=>document.querySelector('input[name=rater]:checked')?.value||"";
@@ -342,7 +354,7 @@ const readScores=()=>Object.fromEntries(CATS.map(([k])=>[k,+$("r-"+k).value]));
 function readMeta(){return{date:$("f-date").value,title:$("f-title").value.trim(),source:$("f-source").value,first:$("f-first").checked}}
 function preview(){
   const meta=readMeta(),p=rater(),sc=readScores();
-  CATS.forEach(([k])=>setHos($("o-"+k),sc[k]));
+  CATS.forEach(([k])=>{setHos($("o-"+k),sc[k]);$("c-"+k).innerHTML=caption(k,sc[k])});
   const base=editId&&movies.find(x=>x.id===editId);
   const r={...(base?base.ratings:{})};
   if(p)r[p]=sc;
@@ -586,7 +598,7 @@ const STORE={
 function connect(){
   if(!configured){
     mode="local";let d={};try{d=JSON.parse(localStorage.getItem(LK)||"{}")}catch{}
-    setSync("Setup mode: ratings save on this device only until you paste your Google Sheet link into index.html (see the setup guide).");
+    setSync("Setup mode: ratings save on this device only until config.js holds your Google Sheet link (see the setup guide).");
     setData(d.metas||[],d.rats||[]);return;
   }
   load();
