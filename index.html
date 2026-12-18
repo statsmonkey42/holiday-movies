@@ -1,0 +1,516 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Ho-Ho-Ho Movie Ratings</title>
+<meta name="robots" content="noindex">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Fredoka:wght@500;600;700&family=Nunito+Sans:opsz,wght@6..12,400;6..12,600;6..12,800&display=swap">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#ffffff,#0b1d17);--ink:light-dark(#14231d,#eef3ef);--mute:light-dark(#56665f,#a9b8b1);--pine:#0e3b2c;--pine2:light-dark(#e8f1ec,#12352a);--red:light-dark(#c8102e,#ff5a6e);--gold:#f2b134;--line:light-dark(#d6e0db,#24453a);--card:light-dark(#ffffff,#102a21)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 "Nunito Sans",system-ui,sans-serif;overflow-x:clip}
+h1,h2,h3{font-family:Fredoka,system-ui,sans-serif;line-height:1.05;margin:0}
+.wrap{max-width:1240px;margin:0 auto;padding:0 clamp(16px,4vw,32px)}
+button,select,input{font:inherit;font-size:16px}
+button{cursor:pointer;border:0;border-radius:999px;min-height:44px;padding:0 18px;font-weight:800}
+:focus-visible{outline:3px solid var(--gold);outline-offset:2px}
+pre,.scroll{overflow-x:auto}
+@media(prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+@media(max-width:600px){table{font-size:13px}.stack thead{display:none}.stack tr{display:grid;padding-block:10px}.stack td{display:flow-root;border:0;padding:3px 0;padding-inline-start:8em;text-align:start}.stack td::before{content:attr(data-l);float:inline-start;width:7.5em;margin-inline-start:-8em;white-space:normal;color:var(--mute)}.stack td:empty{display:none}}
+</style>
+<script>new MutationObserver(()=>{for(const c of document.querySelectorAll('.stack td:not([data-l])')){let i=0,p=c;while(p=p.previousElementSibling)i+=p.colSpan;c.dataset.l=c.closest('table').rows[0].cells[i]?.textContent||''}}).observe(document,{childList:true,subtree:true})</script>
+</head>
+<body>
+
+<style>
+.top{background:var(--pine);color:#fff;padding:44px 0 26px;border-bottom:6px solid var(--red)}
+.top .wrap{display:flex;flex-wrap:wrap;gap:18px 40px;align-items:end;justify-content:space-between}
+.top h1{font-size:clamp(34px,5vw,52px);font-weight:700;position:relative}
+.hat{position:absolute;left:-.2em;top:-.4em;width:.9em;height:auto;transform:rotate(-16deg);filter:drop-shadow(0 2px 2px rgb(0 0 0/.3));pointer-events:none}
+.top p{margin:6px 0 0;color:#cfe3d9;max-width:46ch}
+.stats{display:flex;flex-wrap:wrap;gap:10px 28px}
+.stat b{display:block;font:700 30px/1 Fredoka,sans-serif;color:var(--gold)}
+.stat span{font-size:13px;color:#cfe3d9}
+.sync{font-size:13px;color:#cfe3d9;margin-top:10px}
+</style>
+<header class="top">
+  <div class="wrap">
+    <div>
+      <h1><svg class="hat" viewBox="0 0 100 80" aria-hidden="true"><path d="M10 62C18 30 40 6 70 10C84 12 93 24 90 40C80 30 70 34 68 62Z" fill="#d62839" stroke="#8f1020" stroke-width="2"/><path d="M60 16C70 18 78 26 80 34" fill="none" stroke="#ff7a88" stroke-width="3" stroke-linecap="round" opacity=".7"/><rect x="2" y="54" width="76" height="17" rx="8.5" fill="#fff" stroke="#d8e2dd" stroke-width="2"/><circle cx="90" cy="42" r="9.5" fill="#fff" stroke="#d8e2dd" stroke-width="2"/></svg>Ho-Ho-Ho Movie Ratings</h1>
+      <p>Log every holiday movie, rate it in Ho's, and see who loved what.</p>
+      <div class="sync" id="sync">Connecting to your Google Sheet…</div>
+    </div>
+    <div class="stats" id="stats">
+      <div class="stat"><b id="s-count">0</b><span>movies watched</span></div>
+      <div class="stat"><b id="s-avg">–</b><span>average Overall Score</span></div>
+      <div class="stat"><b id="s-top">–</b><span>top pick so far</span></div>
+    </div>
+  </div>
+</header>
+
+<style>
+.log{padding:32px 0;background:var(--pine2)}
+.log .wrap{display:grid;grid-template-columns:minmax(0,1.25fr) minmax(0,1fr);gap:28px;align-items:start}
+@media(max-width:820px){.log .wrap{grid-template-columns:minmax(0,1fr)}}
+.log h2{font-size:30px;margin-bottom:14px}
+form{background:var(--card);border:1px solid var(--line);border-radius:18px;padding:20px;display:grid;gap:16px}
+.row2{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,2fr);gap:12px}
+@media(max-width:480px){.row2{grid-template-columns:minmax(0,1fr)}}
+label.f{display:grid;gap:4px;font-weight:800;font-size:14px}
+input[type=text],input[type=date],select{height:46px;border:1px solid var(--line);border-radius:10px;padding:0 12px;background:var(--bg);color:var(--ink);width:100%}
+fieldset{border:0;margin:0;padding:0}
+legend{font-weight:800;font-size:14px;margin-bottom:6px;padding:0}
+.chips{display:flex;flex-wrap:wrap;gap:8px}
+.chips label{position:relative}
+.chips input{position:absolute;opacity:0;inset:0;margin:0;cursor:pointer}
+.chips span{display:inline-flex;align-items:center;min-height:44px;padding:0 16px;border-radius:999px;border:2px solid var(--line);font-weight:800;background:var(--bg)}
+.chips input:checked+span{background:var(--pine);border-color:var(--pine);color:#fff}
+.chips input:focus-visible+span{outline:3px solid var(--gold);outline-offset:2px}
+.rate{display:grid;grid-template-columns:9.5em minmax(0,1fr) auto;gap:10px;align-items:center}
+@media(max-width:480px){.rate{grid-template-columns:minmax(0,1fr) auto}.rate input{grid-column:1/-1;order:3}}
+.rate .nm{font-weight:800}
+.rate .nm i{font-style:normal;font-size:12px;color:var(--mute);font-weight:800}
+.rate.dbl .nm i{color:var(--red)}
+.big{border-top:2px dashed var(--line);padding-top:10px;width:100%}
+.note{font-size:13px;color:var(--mute)}
+input[type=range]{width:100%;accent-color:var(--red);height:44px}
+.hos{display:inline-flex;gap:3px;align-items:center;white-space:nowrap}
+.ho{display:inline-block;font:700 11px/1 Fredoka,sans-serif;padding:4px 5px;border-radius:6px;border:1.5px solid var(--red);color:var(--red);letter-spacing:.02em}
+.ho.f{background:var(--red);color:#fff}
+.ho.h{background:linear-gradient(90deg,var(--red) 50%,transparent 50%);color:var(--ink)}
+.ho.e{opacity:.28}
+.num{font:700 15px Fredoka,sans-serif;min-width:2.2em;text-align:end}
+.first{display:flex;align-items:center;gap:10px;min-height:44px;font-weight:800;cursor:pointer}
+.first input{width:24px;height:24px;accent-color:var(--red);margin:0;cursor:pointer}
+.tag{display:inline-block;font-size:12px;font-weight:800;color:#fff;background:var(--pine);border-radius:999px;padding:2px 9px;white-space:nowrap}
+.err{color:var(--red);font-weight:800;min-height:1.5em;margin:0}
+.btns{display:flex;flex-wrap:wrap;gap:10px}
+.pri{background:var(--red);color:#fff}
+.sec{background:transparent;color:var(--ink);border:2px solid var(--line)}
+.prev{position:sticky;top:16px;background:var(--card);border:1px solid var(--line);border-radius:18px;padding:20px;text-align:center}
+.prev h3{font-size:22px;margin-bottom:4px;overflow-wrap:anywhere}
+.prev .meta{color:var(--mute);font-size:14px}
+.prev svg{width:100%;max-width:360px;height:auto;display:block;margin:6px auto}
+.big{display:inline-flex;flex-direction:column;align-items:center;gap:4px;margin-top:4px}
+.big b{font:700 44px/1 Fredoka,sans-serif;color:var(--red)}
+.big small{font-weight:800;font-size:13px;color:var(--mute)}
+</style>
+<section class="log" id="log">
+  <div class="wrap">
+    <div>
+      <h2 id="form-title">Log a movie</h2>
+      <form id="form" novalidate>
+        <div class="row2">
+          <label class="f">Date watched<input type="date" id="f-date" required></label>
+          <label class="f">Movie title<input type="text" id="f-title" placeholder="e.g. Elf" autocomplete="off" required></label>
+        </div>
+        <label class="f">Streaming source
+          <select id="f-source" required>
+            <option value="">Choose one…</option>
+            <option>Own</option><option>AppleTV</option><option>Disney+</option><option>Netflix</option><option>Hulu</option>
+            <option>Prime</option><option>Hallmark</option><option>Shudder</option><option>Other</option>
+          </select>
+        </label>
+        <fieldset>
+          <legend>Who watched? (pick at least one)</legend>
+          <div class="chips" id="f-who">
+            <label><input type="checkbox" id="w-jason" value="Jason"><span>Jason</span></label>
+            <label><input type="checkbox" id="w-anne" value="Anne"><span>Anne</span></label>
+            <label><input type="checkbox" id="w-addie" value="Addie"><span>Addie</span></label>
+            <label><input type="checkbox" id="w-aidan" value="Aidan"><span>Aidan</span></label>
+          </div>
+        </fieldset>
+        <label class="first"><input type="checkbox" id="f-first"><span>This was our first viewing</span></label>
+        <fieldset>
+          <legend>Ratings (0 to 3 Ho's, halves allowed)</legend>
+          <div style="display:grid;gap:6px">
+            <div class="rate"><span class="nm">Story <i>×1</i></span><input type="range" id="r-story" min="0" max="3" step="0.5" value="1.5" aria-label="Story rating"><span class="hos" id="o-story"></span></div>
+            <div class="rate dbl"><span class="nm">Quotability <i>×2</i></span><input type="range" id="r-quote" min="0" max="3" step="0.5" value="1.5" aria-label="Quotability rating"><span class="hos" id="o-quote"></span></div>
+            <div class="rate"><span class="nm">Christmas Spirit <i>×1</i></span><input type="range" id="r-spirit" min="0" max="3" step="0.5" value="1.5" aria-label="Christmas Spirit rating"><span class="hos" id="o-spirit"></span></div>
+            <div class="rate dbl"><span class="nm">Rewatchability <i>×2</i></span><input type="range" id="r-rewatch" min="0" max="3" step="0.5" value="1.5" aria-label="Rewatchability rating"><span class="hos" id="o-rewatch"></span></div>
+            <p class="note" style="margin:4px 0 0">Overall Score is a weighted average: Quotability and Rewatchability count double.</p>
+          </div>
+        </fieldset>
+        <div id="codebox" hidden>
+          <label class="f">Family code<input type="password" id="f-code" autocomplete="off" placeholder="The code your family shares"></label>
+          <p class="note" id="code-msg" style="margin:4px 0 0">Needed once on each device to add, edit or delete ratings.</p>
+        </div>
+        <p class="err" id="err" role="alert"></p>
+        <div class="btns">
+          <button class="pri" type="submit" id="save">Save rating</button>
+          <button class="sec" type="button" id="cancel" hidden>Cancel edit</button>
+        </div>
+      </form>
+    </div>
+    <aside class="prev" aria-live="polite">
+      <h3 id="p-title">Your next movie</h3>
+      <div class="meta" id="p-meta">Live preview as you rate</div>
+      <svg id="p-radar" viewBox="0 0 320 290" role="img" aria-label="Radar chart of the ratings"></svg>
+      <div class="big"><small>OVERALL SCORE</small><b id="p-ov">1.5</b><span class="hos" id="p-hos"></span></div>
+    </aside>
+  </div>
+</section>
+
+<style>
+.list{padding:34px 0 48px}
+.list h2{font-size:30px}
+.bar{display:flex;flex-wrap:wrap;gap:10px;align-items:end;justify-content:space-between;margin:14px 0}
+.filters{display:flex;flex-wrap:wrap;gap:10px}
+.filters select,.filters input{width:auto;min-width:9em}
+.exp{display:flex;flex-wrap:wrap;gap:8px}
+.exp button{background:var(--pine);color:#fff}
+.note{font-size:13px;color:var(--mute);margin:4px 0 0}
+table{width:100%;border-collapse:collapse}
+th{font-size:13px;text-align:start;color:var(--mute);font-weight:800;padding:8px;border-bottom:2px solid var(--line);white-space:nowrap}
+th button{background:none;color:inherit;padding:0;min-height:32px;font-size:13px;border-radius:4px}
+td{padding:8px;border-bottom:1px solid var(--line);vertical-align:middle}
+td.t{font-weight:800;overflow-wrap:anywhere}
+td.o{background:light-dark(#fff6e0,#2b2a12)}
+td.o .num{color:var(--red);font-size:18px;text-align:start}
+tbody tr{cursor:pointer}
+tbody tr:hover{background:var(--pine2)}
+.mini{width:56px;height:52px;display:block}
+.sc{display:flex;gap:6px;align-items:center}
+.sc .num{text-align:start;min-width:0}
+.empty{padding:36px 12px;text-align:center;color:var(--mute)}
+.who{font-size:14px}
+</style>
+<section class="list" id="ratings">
+  <div class="wrap">
+    <h2>The ratings</h2>
+    <div class="bar">
+      <div class="filters">
+        <input type="text" id="q" placeholder="Search titles" aria-label="Search titles" autocomplete="off">
+        <select id="fw" aria-label="Filter by who watched"><option value="">Everyone</option><option>Jason</option><option>Anne</option><option>Addie</option><option>Aidan</option></select>
+        <select id="fs" aria-label="Filter by source"><option value="">All sources</option><option>Own</option><option>AppleTV</option><option>Disney+</option><option>Netflix</option><option>Hulu</option><option>Prime</option><option>Hallmark</option><option>Shudder</option><option>Other</option></select>
+      </div>
+      <div class="exp">
+        <button type="button" id="x-pdf">Download PDF</button>
+        <button type="button" id="x-csv">Download CSV</button>
+        <button type="button" id="x-copy">Copy table</button>
+      </div>
+    </div>
+    <p class="note" id="xnote">Exports include whatever the filters are showing. Tap a row to see its radar, edit or delete. Viewing is open to anyone with the link; adding or changing ratings needs the family code.</p>
+    <table class="stack" id="tbl">
+      <thead><tr>
+        <th><button type="button" data-k="date">Date</button></th>
+        <th><button type="button" data-k="title">Title</button></th>
+        <th><button type="button" data-k="source">Source</button></th>
+        <th>Watched by</th>
+        <th><button type="button" data-k="first">First view</button></th>
+        <th><button type="button" data-k="story">Story</button></th>
+        <th><button type="button" data-k="quote">Quotability</button></th>
+        <th><button type="button" data-k="spirit">Spirit</button></th>
+        <th><button type="button" data-k="rewatch">Rewatch</button></th>
+        <th><button type="button" data-k="score">Overall score</button></th>
+        <th>Radar</th>
+      </tr></thead>
+      <tbody id="rows"></tbody>
+    </table>
+    <div class="empty" id="empty">No movies yet. Log your first one above and it'll show up here.</div>
+  </div>
+</section>
+
+<style>
+dialog{border:0;border-radius:20px;padding:0;max-width:min(440px,94vw);width:100%;background:var(--card);color:var(--ink)}
+dialog::backdrop{background:rgb(5 20 14/.6)}
+.dl{padding:22px;text-align:center}
+.dl h3{font-size:26px;overflow-wrap:anywhere}
+.dl svg{width:100%;height:auto;max-width:340px}
+.dl .btns{justify-content:center;margin-top:14px}
+.danger{background:transparent;color:var(--red);border:2px solid var(--red)}
+.danger.sure{background:var(--red);color:#fff}
+.toast{position:fixed;left:50%;bottom:20px;transform:translateX(-50%);background:var(--pine);color:#fff;padding:10px 18px;border-radius:999px;font-weight:800;opacity:0;pointer-events:none;transition:opacity .2s}
+.toast.on{opacity:1}
+footer{background:var(--pine);color:#cfe3d9;font-size:13px;padding:18px 0}
+</style>
+<dialog id="dlg">
+  <div class="dl">
+    <h3 id="d-title"></h3>
+    <div class="meta" id="d-meta" style="color:var(--mute);font-size:14px"></div>
+    <svg id="d-radar" viewBox="0 0 320 290" role="img" aria-label="Radar chart of this movie's ratings"></svg>
+    <div class="big"><small>OVERALL SCORE</small><b id="d-ov"></b><span class="hos" id="d-hos"></span></div>
+    <div class="btns">
+      <button class="pri" type="button" id="d-edit">Edit</button>
+      <button class="danger" type="button" id="d-del">Delete</button>
+      <button class="sec" type="button" id="d-close">Close</button>
+    </div>
+  </div>
+</dialog>
+<div class="toast" id="toast" role="status"></div>
+<footer><div class="wrap">Rated on the Ho-Ho-Ho scale: 0 to 3 Ho's, half Ho's allowed. Overall Score = (Story + 2×Quotability + Christmas Spirit + 2×Rewatchability) ÷ 6.</div></footer>
+
+<script>
+/* ==================== SETUP ====================
+   Paste your Google Apps Script web app URL between the quotes below.
+   It looks like: https://script.google.com/macros/s/XXXXXXXX/exec
+   ================================================ */
+const API_URL="https://script.google.com/macros/s/AKfycbzB0DUY10_b6JNbnYoqpD1rZeqPsNfkrO7ZqJ4DicK4Ip-5rwK3OTWk3Kz-_zwXZCMN/exec";
+</script>
+<script>
+{
+const CATS=[["story","Story"],["quote","Quotability"],["spirit","Christmas Spirit"],["rewatch","Rewatchability"]];
+const WT={story:1,quote:2,spirit:1,rewatch:2},WSUM=6;
+const val=(m,k)=>+(k==="rewatch"?(m.rewatch??m.overall):m[k])||0;
+const score=m=>CATS.reduce((a,[k])=>a+WT[k]*val(m,k),0)/WSUM;
+const get=(m,k)=>k==="first"?(m.first?1:0):k==="score"?score(m):k in WT?val(m,k):m[k];
+const $=id=>document.getElementById(id);
+const esc=s=>String(s??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+const today=()=>{const d=new Date();return d.getFullYear()+"-"+String(d.getMonth()+1).padStart(2,"0")+"-"+String(d.getDate()).padStart(2,"0")};
+const fmtDate=s=>{if(!s)return"";const[y,m,d]=s.split("-").map(Number);return new Date(y,m-1,d).toLocaleDateString(undefined,{month:"short",day:"numeric",year:"numeric"})};
+const fmtN=v=>(+v).toFixed(1).replace(/\.0$/,"");
+
+let movies=[],mode="connecting",DB=null,editId=null,sortK="date",sortDir=-1,current=null;
+
+function hos(v,label){
+  let h="";for(let i=1;i<=3;i++){const c=v>=i?"f":v>=i-.5?"h":"e";h+=`<span class="ho ${c}">HO</span>`}
+  return h;
+}
+function setHos(el,v){el.innerHTML=hos(v)+`<span class="num">${fmtN(v)}</span>`;el.setAttribute("aria-label",fmtN(v)+" of 3 Ho's")}
+
+function radar(svg,m,mini){
+  const W=mini?56:400,H=mini?52:290,cx=W/2,cy=mini?26:150,R=mini?22:100;
+  svg.setAttribute("viewBox",`0 0 ${W} ${H}`);
+  const ang=[-90,0,90,180].map(a=>a*Math.PI/180);
+  const pt=(i,v)=>[cx+Math.cos(ang[i])*R*v/3,cy+Math.sin(ang[i])*R*v/3];
+  let g="";
+  const rings=mini?[3]:[1,2,3];
+  for(const r of rings)g+=`<polygon points="${ang.map((_,i)=>pt(i,r).join(",")).join(" ")}" fill="none" stroke="var(--line)" stroke-width="${r===3?1.5:1}"/>`;
+  if(!mini)ang.forEach((_,i)=>{const[x,y]=pt(i,3);g+=`<line x1="${cx}" y1="${cy}" x2="${x}" y2="${y}" stroke="var(--line)"/>`});
+  const vals=CATS.map(([k])=>val(m,k));
+  g+=`<polygon points="${vals.map((v,i)=>pt(i,v).join(",")).join(" ")}" fill="var(--red)" fill-opacity=".28" stroke="var(--red)" stroke-width="${mini?1.5:2.5}" stroke-linejoin="round"/>`;
+  vals.forEach((v,i)=>{const[x,y]=pt(i,v);const ov=i%2===1;g+=`<circle cx="${x}" cy="${y}" r="${mini?(ov?3:1.8):(ov?7:4.5)}" fill="${ov?"var(--gold)":"var(--red)"}" stroke="${ov?"var(--red)":"none"}" stroke-width="2"/>`});
+  if(!mini){
+    const L=[[cx,cy-R-14,"middle","Story"],[cx+R+10,cy+5,"start","Quote"],[cx,cy+R+24,"middle","Spirit"],[cx-R-10,cy+5,"end","Rewatch"]];
+    L.forEach(([x,y,a,t],i)=>g+=`<text x="${x}" y="${y}" text-anchor="${a}" font-family="Fredoka,sans-serif" font-weight="600" font-size="15" fill="${i%2?"var(--red)":"var(--ink)"}">${t} ${fmtN(vals[i])}</text>`);
+  }
+  svg.innerHTML=g;
+}
+
+/* ---------- form ---------- */
+const form=$("form");
+function readForm(){
+  return{date:$("f-date").value,title:$("f-title").value.trim(),source:$("f-source").value,
+    watchers:[...document.querySelectorAll("#f-who input:checked")].map(i=>i.value),
+    story:+$("r-story").value,quote:+$("r-quote").value,spirit:+$("r-spirit").value,rewatch:+$("r-rewatch").value,first:$("f-first").checked};
+}
+function preview(){
+  const m=readForm();
+  CATS.forEach(([k])=>setHos($("o-"+k),m[k]));
+  $("p-title").textContent=m.title||"Your next movie";
+  $("p-meta").textContent=[m.date&&fmtDate(m.date),m.source,m.watchers.join(", "),m.first&&"First viewing"].filter(Boolean).join(" · ")||"Live preview as you rate";
+  radar($("p-radar"),m);
+  {const sc=score(m);$("p-ov").textContent=sc.toFixed(1);$("p-hos").innerHTML=hos(sc)}
+}
+form.addEventListener("input",preview);form.addEventListener("change",preview);
+function resetForm(){
+  form.reset();$("f-date").value=today();CATS.forEach(([k])=>$("r-"+k).value=1.5);
+  editId=null;$("form-title").textContent="Log a movie";$("save").textContent="Save rating";$("cancel").hidden=true;$("err").textContent="";preview();
+}
+form.addEventListener("submit",async e=>{
+  e.preventDefault();
+  const m=readForm();
+  const miss=[!m.date&&"a date",!m.title&&"a title",!m.source&&"a source",!m.watchers.length&&"at least one watcher"].filter(Boolean);
+  if(miss.length){$("err").textContent="Please add "+miss.join(", ")+".";return}
+  const old=editId&&movies.find(x=>x.id===editId);
+  m.id=editId||("m"+Date.now().toString(36)+Math.random().toString(36).slice(2,6));
+  m.score=+score(m).toFixed(2);m.created=old?.created||Date.now();m.updated=Date.now();
+  const typed=$("f-code").value.trim();
+  if(typed){code=typed;try{localStorage.setItem(CK,code)}catch{}}
+  $("save").disabled=true;
+  try{await saveMovie(m);toast((editId?"Updated ":"Saved ")+m.title);$("codebox").hidden=true;resetForm()}
+  catch(err){$("err").textContent=err.code==="need_code"?"Enter your family code above, then save again.":err.code==="bad_code"?"That family code didn't work. Check it and try again.":err.code==="not_set_up"?"The Google Sheet needs a FAMILY_CODE script property (see the setup guide).":"Couldn't save just now. Check your connection and try again."}
+  finally{$("save").disabled=false}
+});
+$("cancel").onclick=resetForm;
+
+/* ---------- storage: Google Sheet via Apps Script ---------- */
+const LK="hohoho-movies",CK="hohoho-family-code";
+const configured=/^https:\/\/script\.google\.com\/.+\/exec$/.test(API_URL.trim());
+let code="";try{code=localStorage.getItem(CK)||""}catch{}
+const setSync=t=>$("sync").textContent=t;
+function local(msg){
+  mode="local";
+  try{movies=JSON.parse(localStorage.getItem(LK)||"[]")}catch{movies=[]}
+  setSync(msg);render();
+}
+function storeLocal(){try{localStorage.setItem(LK,JSON.stringify(movies))}catch{}render()}
+function askCode(msg){
+  $("codebox").hidden=false;
+  $("code-msg").textContent=msg||"Needed once on each device to add, edit or delete ratings.";
+  $("f-code").focus({preventScroll:false});
+}
+async function api(body){
+  const r=await fetch(API_URL.trim(),{method:"POST",headers:{"Content-Type":"text/plain;charset=utf-8"},body:JSON.stringify({...body,code})});
+  const j=await r.json();
+  if(!j.ok)throw Object.assign(new Error(j.error||"failed"),{code:j.error});
+  return j;
+}
+async function withCode(fn){
+  if(!code){askCode();throw Object.assign(new Error("need code"),{code:"need_code"})}
+  try{return await fn()}
+  catch(e){
+    if(e.code==="bad_code"){code="";try{localStorage.removeItem(CK)}catch{};askCode("That family code didn't work. Try again.")}
+    throw e;
+  }
+}
+let loading=false;
+async function load(){
+  if(loading)return;loading=true;
+  try{
+    const r=await fetch(API_URL.trim()+"?action=list&t="+Date.now());
+    const j=await r.json();if(!j.ok)throw 0;
+    mode="shared";movies=j.movies||[];
+    setSync("Shared through your family's Google Sheet · synced "+new Date().toLocaleTimeString([],{hour:"numeric",minute:"2-digit"}));
+    render();
+  }catch{setSync(mode==="shared"?"Couldn't refresh from the Google Sheet just now. Showing the last ratings loaded.":"Couldn't reach the Google Sheet. Check your connection; trying again shortly…")}
+  finally{loading=false}
+}
+async function saveMovie(m){
+  if(!configured){movies=movies.filter(x=>x.id!==m.id).concat(m);storeLocal();return}
+  await withCode(()=>api({action:"save",movie:m}));
+  movies=movies.filter(x=>x.id!==m.id).concat(m);render();load();
+}
+async function delMovie(id){
+  if(!configured){movies=movies.filter(x=>x.id!==id);storeLocal();return}
+  await withCode(()=>api({action:"delete",id}));
+  movies=movies.filter(x=>x.id!==id);render();load();
+}
+function connect(){
+  if(!configured){local("Setup mode: ratings save on this device only until you paste your Google Sheet link into index.html (see the setup guide).");return}
+  load();
+  setInterval(()=>{if(!document.hidden)load()},30000);
+  document.addEventListener("visibilitychange",()=>{if(!document.hidden)load()});
+}
+
+/* ---------- table ---------- */
+function filtered(){
+  const q=$("q").value.trim().toLowerCase(),w=$("fw").value,s=$("fs").value;
+  return movies.filter(m=>(!q||m.title.toLowerCase().includes(q))&&(!w||(m.watchers||[]).includes(w))&&(!s||m.source===s))
+    .sort((a,b)=>{let x=get(a,sortK),y=get(b,sortK);if(typeof x==="string"){x=x.toLowerCase();y=(y||"").toLowerCase()}
+      return (x>y?1:x<y?-1:(b.created||0)-(a.created||0))*sortDir});
+}
+function render(){
+  const list=filtered();
+  $("rows").innerHTML=list.map(m=>`<tr data-id="${esc(m.id)}" tabindex="0">
+    <td>${esc(fmtDate(m.date))}</td><td class="t">${esc(m.title)}</td><td>${esc(m.source)}</td>
+    <td class="who">${esc((m.watchers||[]).join(", "))}</td>
+    <td>${m.first?'<span class="tag">First</span>':""}</td>
+    ${CATS.map(([k])=>`<td><span class="num">${fmtN(val(m,k))}</span></td>`).join("")}
+    <td class="o"><span class="sc"><span class="num">${score(m).toFixed(1)}</span><span class="hos">${hos(score(m))}</span></span></td>
+    <td><svg class="mini" data-r="${esc(m.id)}" aria-hidden="true"></svg></td></tr>`).join("");
+  document.querySelectorAll("svg[data-r]").forEach(s=>radar(s,movies.find(m=>m.id===s.dataset.r),true));
+  $("empty").hidden=list.length>0;
+  $("empty").textContent=movies.length?"No movies match these filters.":"No movies yet. Log your first one above and it'll show up here.";
+  $("tbl").hidden=!list.length;
+  document.querySelectorAll("th button").forEach(b=>b.textContent=b.textContent.replace(/ [▲▼]$/,"")+(b.dataset.k===sortK?(sortDir>0?" ▲":" ▼"):""));
+  // stats
+  $("s-count").textContent=movies.length;
+  $("s-avg").textContent=movies.length?fmtN(movies.reduce((a,m)=>a+score(m),0)/movies.length):"–";
+  const top=[...movies].sort((a,b)=>score(b)-score(a)||(b.date>a.date?1:-1))[0];
+  $("s-top").textContent=top?top.title:"–";
+  if(current){const m=movies.find(x=>x.id===current);if(m&&$("dlg").open)fillDlg(m)}
+}
+document.querySelector("thead").addEventListener("click",e=>{const b=e.target.closest("button[data-k]");if(!b)return;
+  if(sortK===b.dataset.k)sortDir*=-1;else{sortK=b.dataset.k;sortDir=["title","source"].includes(sortK)?1:-1}render()});
+["q","fw","fs"].forEach(id=>$(id).addEventListener("input",render));
+const openRow=e=>{const tr=e.target.closest("tr[data-id]");if(!tr)return;const m=movies.find(x=>x.id===tr.dataset.id);if(m)openDlg(m)};
+$("rows").addEventListener("click",openRow);
+$("rows").addEventListener("keydown",e=>{if(e.key==="Enter"||e.key===" "){e.preventDefault();openRow(e)}});
+
+/* ---------- detail dialog ---------- */
+function fillDlg(m){
+  $("d-title").textContent=m.title;
+  $("d-meta").textContent=[fmtDate(m.date),m.source,"Watched by "+(m.watchers||[]).join(", "),m.first&&"First viewing"].filter(Boolean).join(" · ");
+  radar($("d-radar"),m);$("d-ov").textContent=score(m).toFixed(1);$("d-hos").innerHTML=hos(score(m));
+}
+function openDlg(m){current=m.id;fillDlg(m);const d=$("d-del");d.classList.remove("sure");d.textContent="Delete";$("dlg").showModal()}
+$("d-close").onclick=()=>$("dlg").close();
+$("dlg").addEventListener("close",()=>current=null);
+$("d-edit").onclick=()=>{
+  const m=movies.find(x=>x.id===current);if(!m)return;$("dlg").close();
+  $("f-date").value=m.date;$("f-title").value=m.title;$("f-source").value=m.source;$("f-first").checked=!!m.first;
+  document.querySelectorAll("#f-who input").forEach(i=>i.checked=(m.watchers||[]).includes(i.value));
+  CATS.forEach(([k])=>$("r-"+k).value=val(m,k));
+  editId=m.id;$("form-title").textContent="Edit "+m.title;$("save").textContent="Save changes";$("cancel").hidden=false;preview();
+  $("log").scrollIntoView({behavior:"smooth"});$("f-title").focus({preventScroll:true});
+};
+$("d-del").onclick=async()=>{
+  const b=$("d-del");
+  if(!b.classList.contains("sure")){b.classList.add("sure");b.textContent="Tap again to delete";return}
+  const id=current;$("dlg").close();
+  try{await delMovie(id);toast("Deleted")}catch(e){toast(e.code==="need_code"||e.code==="bad_code"?"Enter your family code in the form, then delete again":"Couldn't delete. Try again.")}
+};
+
+/* ---------- export ---------- */
+let toastT;
+function toast(t){const el=$("toast");el.textContent=t;el.classList.add("on");clearTimeout(toastT);toastT=setTimeout(()=>el.classList.remove("on"),2400)}
+const HEAD=["Date","Title","Source","Watched by","First viewing","Story","Quotability","Christmas Spirit","Rewatchability","Overall Score"];
+const rowOf=m=>[m.date,m.title,m.source,(m.watchers||[]).join(", "),m.first?"Yes":"No",...CATS.map(([k])=>fmtN(val(m,k))),score(m).toFixed(1)];
+function filterLabel(){const p=[$("fw").value&&"Watched by "+$("fw").value,$("fs").value&&"Source: "+$("fs").value,$("q").value.trim()&&'Search: "'+$("q").value.trim()+'"'].filter(Boolean);return p.join(" · ")}
+function saveFile(name,data,type){
+  const blob=data instanceof Blob?data:new Blob([data],{type});
+  const a=document.createElement("a");a.href=URL.createObjectURL(blob);a.download=name;
+  document.body.appendChild(a);a.click();a.remove();
+  setTimeout(()=>URL.revokeObjectURL(a.href),4000);toast("Downloaded "+name);
+}
+$("x-csv").onclick=()=>{
+  const list=filtered();if(!list.length){toast("Nothing to export yet");return}
+  const q=v=>/[",\n]/.test(v)?'"'+String(v).replace(/"/g,'""')+'"':v;
+  saveFile("holiday-movie-ratings.csv","\ufeff"+[HEAD,...list.map(rowOf)].map(r=>r.map(q).join(",")).join("\n"),"text/csv");
+};
+$("x-copy").onclick=async()=>{
+  const list=filtered();if(!list.length){toast("Nothing to copy yet");return}
+  const txt=[HEAD,...list.map(m=>{const r=rowOf(m);r[0]=fmtDate(m.date);return r})].map(r=>r.join("\t")).join("\n");
+  try{await navigator.clipboard.writeText(txt);toast("Table copied, paste it into a text, email or sheet")}catch{toast("Copy isn't allowed here")}
+};
+const loadJS=src=>new Promise((ok,no)=>{const s=document.createElement("script");s.src=src;s.onload=ok;s.onerror=no;document.head.appendChild(s)});
+$("x-pdf").onclick=async()=>{
+  const list=filtered();if(!list.length){toast("Nothing to export yet");return}
+  const b=$("x-pdf");b.disabled=true;b.textContent="Building PDF…";
+  try{
+    if(!window.jspdf)await loadJS("https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js");
+    if(!window.jspdf.jsPDF.API.autoTable)await loadJS("https://cdnjs.cloudflare.com/ajax/libs/jspdf-autotable/3.8.2/jspdf.plugin.autotable.min.js");
+    const doc=new window.jspdf.jsPDF({orientation:"landscape",unit:"mm",format:"letter"});
+    const W=doc.internal.pageSize.getWidth();
+    doc.setFillColor(14,59,44);doc.rect(0,0,W,26,"F");doc.setFillColor(200,16,46);doc.rect(0,26,W,2,"F");
+    doc.setTextColor(255);doc.setFont("helvetica","bold");doc.setFontSize(20);doc.text("Ho-Ho-Ho Holiday Movie Ratings",14,15);
+    doc.setFont("helvetica","normal");doc.setFontSize(10);
+    const avg=fmtN(list.reduce((a,m)=>a+score(m),0)/list.length);
+    const top=[...list].sort((a,b)=>score(b)-score(a))[0];
+    doc.text(`${list.length} movie${list.length>1?"s":""} · average Overall Score ${avg} Ho's · top pick: ${top.title} (${score(top).toFixed(1)})`,14,22);
+    doc.text("Made "+new Date().toLocaleDateString(undefined,{month:"long",day:"numeric",year:"numeric"}),W-14,15,{align:"right"});
+    const fl=filterLabel();if(fl)doc.text(fl,W-14,22,{align:"right"});
+    doc.autoTable({
+      startY:34,head:[[...HEAD.slice(0,4),"1st view","Story","Quotability","Spirit","Rewatch","Overall Score","Radar"]],
+      body:list.map(m=>{const r=rowOf(m);r[0]=fmtDate(m.date);return[...r,""]}),
+      theme:"grid",styles:{fontSize:9.5,cellPadding:2.2,valign:"middle",lineColor:[214,224,219],minCellHeight:16},
+      headStyles:{fillColor:[14,59,44],textColor:255,fontStyle:"bold"},
+      columnStyles:{0:{cellWidth:26},1:{fontStyle:"bold"},4:{halign:"center",cellWidth:16},5:{halign:"center",cellWidth:15},6:{halign:"center",cellWidth:22},7:{halign:"center",cellWidth:15},
+        8:{halign:"center",cellWidth:18},9:{halign:"center",cellWidth:22,fillColor:[255,246,224],textColor:[200,16,46],fontStyle:"bold",fontSize:13},10:{cellWidth:20}},
+      didDrawCell:d=>{
+        if(d.section!=="body"||d.column.index!==10)return;
+        const m=list[d.row.index],cx=d.cell.x+d.cell.width/2,cy=d.cell.y+d.cell.height/2,R=Math.min(d.cell.width,d.cell.height)/2-2;
+        const P=(i,v)=>{const a=[-90,0,90,180][i]*Math.PI/180;return[cx+Math.cos(a)*R*v/3,cy+Math.sin(a)*R*v/3]};
+        const poly=(pts,st)=>doc.lines(pts.slice(1).map((p,i)=>[p[0]-pts[i][0],p[1]-pts[i][1]]),pts[0][0],pts[0][1],[1,1],st,true);
+        doc.setLineWidth(.2);doc.setDrawColor(190,205,198);poly([0,1,2,3].map(i=>P(i,3)),"S");
+        doc.setDrawColor(200,16,46);doc.setFillColor(246,193,199);doc.setLineWidth(.4);
+        poly(CATS.map(([k],i)=>P(i,Math.max(val(m,k),.05))),"FD");
+        doc.setFillColor(242,177,52);[1,3].forEach(i=>{const[ox,oy]=P(i,val(m,CATS[i][0]));doc.circle(ox,oy,.9,"FD")});
+      },
+      didDrawPage:()=>{doc.setFontSize(8);doc.setTextColor(110);doc.text("Rated on the Ho-Ho-Ho scale: 0 to 3 Ho's, half Ho's allowed. Overall Score = (Story + 2×Quotability + Spirit + 2×Rewatchability) ÷ 6. Radar: Story top, Quotability right, Spirit bottom, Rewatchability left; gold dots count double.",14,doc.internal.pageSize.getHeight()-8)}
+    });
+    saveFile("holiday-movie-ratings.pdf",doc.output("blob"));
+  }catch(e){toast("Couldn't build the PDF")}
+  finally{b.disabled=false;b.textContent="Download PDF"}
+};
+
+/* ---------- boot ---------- */
+resetForm();render();connect();
+}
+</script>
+</body>
+</html>
